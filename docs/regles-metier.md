@@ -41,15 +41,15 @@ stateDiagram-v2
 
 ## 2. Les règles du sujet
 
-| # | Règle du sujet | Où elle est codée | Tests |
+| # | Règle du sujet | Où elle est codée | Tests (dossier `tests/`) |
 |---|---|---|---|
-| **R1** | Un client doit être unique (nom, prénom, date de naissance) | `ClientService.verifierUnicite` ; comparaison sans casse ni accents (`Texte.cleDeComparaison`) ; contrainte SQL `uk_client_identite` | `ClientServiceTest`, `ClientApiTest`, `ContraintesBaseDeDonneesTest` |
-| **R2** | Deux clients distincts ne peuvent pas avoir le même numéro de permis | objet-valeur `NumeroPermis` (forme canonique) ; `ClientService.verifierUnicite` ; contrainte SQL `uk_client_permis` | `NumeroPermisTest`, `ClientServiceTest`, `ClientApiTest`, `ContraintesBaseDeDonneesTest` |
-| **R3** | Un véhicule doit être unique (immatriculation) | objet-valeur `Immatriculation` (forme canonique) ; `VehiculeService.verifierUnicite` ; contrainte SQL `uk_vehicule_immatriculation` | `ImmatriculationTest`, `VehiculeServiceTest`, `VehiculeApiTest`, `ContraintesBaseDeDonneesTest` |
-| **R4** | Un client peut louer plusieurs véhicules sur la même période ; un véhicule ne peut être loué que par un seul client sur une période donnée | `Periode.chevauche` ; `Contrat.occupeLeVehiculeSur` ; `DisponibiliteVehicule.verifier` ; verrou du véhicule dans `ContratService.creer` | `PeriodeTest`, `DisponibiliteVehiculeTest`, `ContratServiceTest`, `ParcoursLocationApiTest`, `ReservationConcurrenteTest` |
-| **R5** | Les véhicules « en panne » ne peuvent pas être loués | `DisponibiliteVehicule.verifier` ; `Vehicule.partirEnLocation` | `DisponibiliteVehiculeTest`, `ContratServiceTest`, `ParcoursLocationApiTest` |
-| **R6** | Si un véhicule est déclaré en panne, ses contrats en attente sont annulés automatiquement | `VehiculeService.declarerEnPanne` (véhicule et contrats dans la même transaction) | `VehiculeServiceTest`, `ParcoursLocationApiTest` |
-| **R7** | Véhicule non ramené à la date de fin : contrat « en retard ». Si le retard empêche le démarrage du contrat suivant : celui-ci est « annulé » | `ActualisationContratsService` ; `Contrat.estEnRetardAu`, `Contrat.doitDemarrerAu` ; déclenché par `PlanificateurActualisation` | `ContratTest`, `ActualisationContratsServiceTest`, `ParcoursLocationApiTest` |
+| **R1** | Un client doit être unique (nom, prénom, date de naissance) | `ClientService._verifier_unicite` ; comparaison sans casse ni accents (`commun.cle_de_comparaison`) ; contrainte SQL `uk_client_identite` | `test_client_service`, `test_client_api`, `test_contraintes_base_de_donnees` |
+| **R2** | Deux clients distincts ne peuvent pas avoir le même numéro de permis | objet-valeur `NumeroPermis` (forme canonique) ; `ClientService._verifier_unicite` ; contrainte SQL `uk_client_permis` | `domain/test_client`, `test_client_service`, `test_client_api`, `test_contraintes_base_de_donnees` |
+| **R3** | Un véhicule doit être unique (immatriculation) | objet-valeur `Immatriculation` (forme canonique) ; `VehiculeService._verifier_unicite` ; contrainte SQL `uk_vehicule_immatriculation` | `domain/test_vehicule`, `test_vehicule_service`, `test_vehicule_api`, `test_contraintes_base_de_donnees` |
+| **R4** | Un client peut louer plusieurs véhicules sur la même période ; un véhicule ne peut être loué que par un seul client sur une période donnée | `Periode.chevauche` ; `Contrat.occupe_le_vehicule_sur` ; `disponibilite.verifier` ; verrou du véhicule dans `ContratService.creer` | `test_periode`, `test_disponibilite`, `test_contrat_service`, `test_parcours_location_api`, `test_reservation_concurrente` |
+| **R5** | Les véhicules « en panne » ne peuvent pas être loués | `disponibilite.verifier` ; `Vehicule.partir_en_location` | `test_disponibilite`, `test_contrat_service`, `test_parcours_location_api` |
+| **R6** | Si un véhicule est déclaré en panne, ses contrats en attente sont annulés automatiquement | `VehiculeService.declarer_en_panne` (véhicule et contrats dans la même transaction) | `test_vehicule_service`, `test_parcours_location_api` |
+| **R7** | Véhicule non ramené à la date de fin : contrat « en retard ». Si le retard empêche le démarrage du contrat suivant : celui-ci est « annulé » | `ActualisationContratsService` ; `Contrat.est_en_retard_au`, `Contrat.doit_demarrer_au` ; déclenché par `PlanificateurActualisation` | `domain/test_contrat`, `test_actualisation_contrats_service`, `test_parcours_location_api` |
 
 ### Comment R7 fonctionne concrètement
 
@@ -72,7 +72,7 @@ Exemple : Marie loue la Clio du 1er au 4 ; Karim l'a réservée du 7 au 10.
 | si Marie rend la Clio le 6 | son contrat passe `TERMINE`, et le 7 celui de Karim démarre normalement |
 
 Le traitement est **idempotent** : le relancer le même jour ne change rien. Après un arrêt de plusieurs
-jours, un seul passage rattrape tout (test `apres_plusieurs_jours_d_arret…`).
+jours, un seul passage rattrape tout (test `test_apres_plusieurs_jours_d_arret…`).
 
 ## 3. Les règles proposées
 
@@ -82,12 +82,12 @@ jours, un seul passage rattrape tout (test `apres_plusieurs_jours_d_arret…`).
 | **P2** | La date de fin ne précède pas la date de début ; **pas de contrat dans le passé** | cohérence élémentaire des dates | `Periode`, `Contrat.creer` |
 | **P3** | Les deux dates sont **incluses** : un véhicule rendu le 10 ne repart que le 11 | laisse la journée du retour pour le contrôle et le nettoyage ; lève toute ambiguïté sur le chevauchement | `Periode.chevauche` |
 | **P4** | Un contrat **démarre automatiquement** à sa date de début (immédiatement s'il commence aujourd'hui) | le sujet parle du « démarrage du contrat suivant » sans action humaine | `ContratService.creer`, `ActualisationContratsService` |
-| **P5** | Une panne **pendant** la location clôture le contrat en cours à la date du jour | le client ne peut plus utiliser le véhicule ; un véhicule en panne n'a ainsi jamais de contrat actif | `VehiculeService.declarerEnPanne` |
-| **P6** | Seul un contrat **en attente** peut être annulé | un véhicule déjà parti doit être restitué, pas « annulé » | `EtatContrat.peutPasserA` |
+| **P5** | Une panne **pendant** la location clôture le contrat en cours à la date du jour | le client ne peut plus utiliser le véhicule ; un véhicule en panne n'a ainsi jamais de contrat actif | `VehiculeService.declarer_en_panne` |
+| **P6** | Seul un contrat **en attente** peut être annulé | un véhicule déjà parti doit être restitué, pas « annulé » | `EtatContrat.peut_passer_a` |
 | **P7** | La **restitution** termine le contrat, libère le véhicule et enregistre la date de retour réelle | sans elle, impossible de distinguer un retour à l'heure d'un retard ; un véhicule rendu en avance redevient louable | `ContratService.restituer` |
-| **P8** | Un contrat en retard bloque le véhicule **jusqu'à aujourd'hui inclus** | on ne peut pas louer aujourd'hui un véhicule qui n'est pas rentré ; une réservation future reste possible (et sera annulée par R7 si le retard dure) | `Contrat.occupeLeVehiculeSur` |
+| **P8** | Un contrat en retard bloque le véhicule **jusqu'à aujourd'hui inclus** | on ne peut pas louer aujourd'hui un véhicule qui n'est pas rentré ; une réservation future reste possible (et sera annulée par R7 si le retard dure) | `Contrat.occupe_le_vehicule_sur` |
 | **P9** | Un client ou un véhicule qui a des contrats **ne peut pas être supprimé** | on ne détruit pas l'historique des locations | `ClientService.supprimer`, `VehiculeService.supprimer` |
-| **P10** | Les saisies sont **normalisées** avant comparaison : « DUPONT » = « Dupont », « ab 123 cd » = « AB-123-CD » | sans cela, les règles d'unicité R1 à R3 se contournent par une simple différence de saisie | `Texte`, `NumeroPermis`, `Immatriculation` |
+| **P10** | Les saisies sont **normalisées** avant comparaison : « DUPONT » = « Dupont », « ab 123 cd » = « AB-123-CD » | sans cela, les règles d'unicité R1 à R3 se contournent par une simple différence de saisie | `commun.cle_de_comparaison`, `NumeroPermis`, `Immatriculation` |
 
 ## 4. Questions à poser au métier
 
