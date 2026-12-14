@@ -7,7 +7,7 @@
     Prérequis : l'application doit venir d'être démarrée avec le profil « demo »
     (jeu de données d'exemple + horloge réglable) :
 
-        .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
+        python -m bfb_location --profil demo
 
     Puis, dans un autre terminal :
 

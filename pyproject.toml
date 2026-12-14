@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bfb-location"
+version = "1.0.0"
+description = "BFB de gestion des locations automobiles"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic>=2.11",
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.30",
+    # Base des fuseaux horaires : fournie par le système sous Linux et macOS, pas sous Windows.
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    # Client HTTP utilisé par le TestClient de FastAPI/Starlette.
+    "httpx2>=2.13",
+]
+
+[project.scripts]
+bfb-location = "bfb_location.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"bfb_location.infrastructure.persistance" = ["scripts/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
